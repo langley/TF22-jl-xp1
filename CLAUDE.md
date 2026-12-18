@@ -1,0 +1,117 @@
+# TF22-jl-xp1 — Image Processing Project
+
+## Overview
+Python image processing of paired Ref/Trans images (likely reflected vs. transmitted light) for
+TF22 samples. Runs on Ubuntu 26.04, Python 3.14.
+
+## Data
+- Location: `data/crop-xp/` (20 JPEGs, ~32 MB, treat as **read-only raw data**; never modify or overwrite)
+- Format: RGB JPEG, 1716 x 2464 px (portrait)
+- Naming: `TF22-<run>-<PISTn>-<value><letter>-<Ref|Trans>_0001.jpg`
+  - e.g. `TF22-24-PIST1-29.5A-Ref_0001.jpg` -> run 24, PIST1, 29.5, replicate A
+  - Each sample has a `Ref` and `Trans` pair; samples: PIST1 (25.6B, 29.5A/B/C), PIST2 (29.0A/B/C), PIST3 (28.9A/B/C)
+- Note: the meaning of the numeric value (e.g. 29.5) and Ref/Trans is inferred from names; confirm with the user.
+
+## Directory layout
+```
+data/crop-xp/     raw input images (read-only)
+src/tf22/         reusable package code (loading, filtering, measurement)
+scripts/          runnable entry-point scripts (CLI)
+notebooks/        exploratory work
+tests/            pytest tests
+output/           generated results (gitignored): processed/, figures/, tables/
+```
+
+## Environment
+- Virtualenv lives at `~/.venvs/tf22` (outside the project: the project drive is NTFS, which handles venvs badly).
+  Activate: `source ~/.venvs/tf22/bin/activate`, or call `~/.venvs/tf22/bin/python` directly.
+- Installed (Python 3.14): numpy, pillow, scipy, scikit-image, opencv-python-headless, matplotlib, pandas
+  (see `requirements.txt`).
+- Do not pip install into the system Python (PEP 668).
+
+## Working agreement
+- Work in small steps; report after each. Do not chain several actions without checking in.
+- If something needs sudo or fails, stop and tell the user instead of trying workarounds.
+
+## Edit task (goal of the project)
+Goal: learn to reproduce the edits in the `*_edit.jpg` files from the matching originals.
+- Data: 19 original/edit pairs (`<name>_0001.jpg` -> `<name>_0001_edit.jpg`); `TF22-24-PIST1-25.6B-Ref` has
+  no edit and is the held-out test case.
+- Images are scans: white paper, two cream cards (labelled X and Y), each with a circular window containing
+  green leaf strips; grass blades stick out the sides; scale bars (1/5/10 cm) at the bottom.
+- Edit and original have identical dimensions, so there is no crop/resize/registration.
+- Observed on `TF22-26-PIST3-28.9C-Trans` (one image only, not yet verified across all pairs): inside each
+  circular window the greyish-cream gaps between leaf strips are set to pure white; green strips are
+  unchanged. Differences elsewhere are small (mean abs diff ~1.5, mostly JPEG recompression).
+- Hypothesis: preparation for measuring leaf area (green vs. white within a window of known size).
+- **Domain knowledge (from user):** the "leaf strips" are PINE NEEDLES laid parallel across each window.
+  The manual edits used this knowledge: they removed the shadows of the needles and other artifacts of
+  photographing the sample cards (the gaps between needles), keeping needles only. So the rule is about
+  "is this a needle?" (long, thin, roughly horizontal structures), not about pixel color alone.
+- Measured so far (all 19 pairs, circle windows only): Trans window radius ~51 px, Ref ~62 px; 8-30% of window
+  pixels are whitened (denser needles -> less). Single-pixel color rules separate whitened vs kept pixels
+  only ~85% accurately, so a spatial/contextual rule is needed.
+
+## Prototype pipeline (status)
+All code reads only the originals for prediction; `*_edit.jpg` is used only for scoring.
+- `src/tf22/windows.py` `find_windows(rgb)`: finds the two circular windows from the original alone
+  (green mask -> close -> fill -> large opening -> round components, roundness >= 0.85, r 40-72 px).
+  Result: both windows found in all 20 images; center error vs edit-derived circles mean 0.9 px, max 3.3 px.
+  Radius: Trans ~50, Ref ~62 px. Check: `scripts/check_windows.py`, overlay: `scripts/draw_windows.py`.
+- `src/tf22/bands.py` `detect_bands(rgb, win)`: levels the needles (tilt search +-15 deg in 0.5 deg steps;
+  was +-6, which failed on `29.5B-Trans` w0 whose true tilt is ~-9.5 deg; now no window hits the limit)
+  and finds gap bands as peaks in the row-mean greenness profile.
+  Score vs edit (38 windows, +-2 px): precision 0.925, recall 0.936 (~12 true bands per window,
+  ~2.3-2.5 rows thick). Check: `scripts/eval_bands.py`.
+- `src/tf22/whiten.py` `whiten_mask(...)`: whitens pixels in band rows with smoothed greenness <= thr.
+  Best of a small grid (thr=22, expand=0, r_pad=0): pixel F1 0.66 strict, 0.885 with 1 px edge tolerance
+  (plain per-pixel threshold baseline: 0.63 / 0.85). Settings were chosen on the same pairs they were scored
+  on (no train/test split yet), so this is optimistic. Eval: `scripts/eval_whiten.py` (writes
+  `output/processed/*_pred.png`, `output/tables/whiten_grid.csv`, `output/figures/whiten_examples.png`).
+- Findings after studying the worst windows and error decomposition (scratch scripts, thr=22, expand=0):
+  - Adaptive per-window threshold (original-only rules, leave-one-image-out) gains only ~+0.01 F1tol
+    (0.885 -> 0.895); even the per-window oracle threshold reaches just 0.903. Threshold is NOT the bottleneck.
+  - Using the TRUE gap rows (taken from the edit, an oracle) with the pixel threshold: F1 0.704 / F1tol 0.918.
+    True rows and whiten the WHOLE row (no threshold): 0.731 / 0.948 (best). So the editor works at the
+    band/row level, and the color threshold inside a correct band hurts.
+  - Whole-row whitening with DETECTED bands is worse (0.576 / 0.832, precision 0.415): my detected bands are
+    too thick (mean vertical run 3.8 px vs 2.3 px in the real edit) and strokes too long (35 px vs 24 px).
+  - Horizontal closing of the strokes changes nothing (0.885), so continuity is not the issue.
+  - Failure modes seen: pale blue-green needle edges treated as gap (29.5 scans); faint low-contrast gaps in
+    29.0C scans; some bands placed/thickened wrongly.
+- **Current best method: shadow removal** (`whiten_mask_local` in `src/tf22/whiten.py`, run by
+  `scripts/eval_whiten_local.py`). User guidance: whole-row whitening is NOT wanted, and the hand edits remove
+  needle SHADOWS, so where there is no shadow nothing is whitened. Rule: only the band peak row +-1 (3 rows);
+  a pixel is whitened only if (a) its smoothed greenness is <= the needle level just above/below the band at
+  the same position along it (local-neighborhood test, delta=0), and (b) it is a real shadow, i.e. not already
+  near-white (min(R,G,B) < 225).
+  Score (38 windows): strict precision 0.701, recall 0.747, F1 0.724; with 1 px edge tolerance
+  precision 0.930, recall 0.920, F1 0.925. (Tolerant precision = predicted pixels within 1 px of a truly whitened
+  pixel; tolerant recall = truly whitened pixels with a prediction within 1 px.)
+  Previous global-threshold method: strict F1 0.659, tolerant P 0.867 / R 0.903 / F1 0.885;
+  with the shadow test off: strict F1 0.700, tolerant F1 0.931. Leave-one-image-out
+  picks the same setting in every fold. Larger delta (stricter neighbor test) hurt. Settings were still chosen on
+  the same 19 pairs they are scored on, so slightly optimistic.
+- Results to inspect by eye: `output/compare/<name>_compare.png` (original | prediction | real edit, 3x zoom;
+  the held-out `25.6B-Ref` shows original | prediction only) and `output/processed/<name>_pred.png`
+  (full-size predictions). `output/figures/whiten_examples.png` is from the OLD method (stale).
+- Known remaining issues: detected bands still thicker than the editor's in some windows; one-pixel steps in a
+  band from the tilt correction; whether the real edit whitens the pale window rim is unchecked; no proper
+  train/test split; the held-out `25.6B-Ref` has no edit so cannot be scored (judge by eye).
+- Run scripts with `~/.venvs/tf22/bin/python -I scripts/<name>.py --input data/crop-xp --output output[/tables]`.
+
+## Conventions
+- Pair images by stripping `-Ref_`/`-Trans_` from the filename; keep a helper for this in `src/tf22/`.
+- Write all results to `output/`; never into `data/`.
+- Scripts take input/output paths as arguments (no hardcoded absolute paths).
+- Use scratchpad/temp dirs for throwaway experiments, not the project tree.
+- Keep images as numpy arrays (H, W, C), uint8 on load; convert to float32 for processing.
+
+## Commands
+- Run tests: `pytest tests/`
+- Run a script: `python scripts/<name>.py --input data/crop-xp --output output/processed`
+
+## Notes
+- The project dir is on removable media (/run/media/langley/CORSAIR/...), also reachable via
+  /home/langley/lab/corsair-lab/Jack/TF22-jl-xp1.
+- Not a git repository yet.
