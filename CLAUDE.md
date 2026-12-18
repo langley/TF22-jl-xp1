@@ -5,7 +5,10 @@ Python image processing of paired Ref/Trans images (likely reflected vs. transmi
 TF22 samples. Runs on Ubuntu 26.04, Python 3.14.
 
 ## Data
-- Location: `data/crop-xp/` (20 JPEGs, ~32 MB, treat as **read-only raw data**; never modify or overwrite)
+- Location: `data/crop-xp/` = 39 JPEGs: 20 originals + 19 `_edit.jpg` (no edit for `25.6B-Ref`); treat as
+  **read-only raw data**; never modify or overwrite. Work ONLY in `data/crop-xp`.
+- `data/orig/` (40 files incl. one `.tif`) must be LEFT UNTOUCHED (user instruction). It contains
+  `TF22-24-PIST1-25.6B-Ref_0001_edit.tif`, probably the missing edit; ask the user before reading anything there.
 - Format: RGB JPEG, 1716 x 2464 px (portrait)
 - Naming: `TF22-<run>-<PISTn>-<value><letter>-<Ref|Trans>_0001.jpg`
   - e.g. `TF22-24-PIST1-29.5A-Ref_0001.jpg` -> run 24, PIST1, 29.5, replicate A
@@ -28,6 +31,9 @@ output/           generated results (gitignored): processed/, figures/, tables/
 - Installed (Python 3.14): numpy, pillow, scipy, scikit-image, opencv-python-headless, matplotlib, pandas
   (see `requirements.txt`).
 - Do not pip install into the system Python (PEP 668).
+- Rebuild the venv on a new machine: `sudo apt install -y python3.14-venv` (needs the user: sudo cannot prompt
+  inside Claude Code), then `python3 -m venv ~/.venvs/tf22 && ~/.venvs/tf22/bin/pip install -r requirements.txt`.
+- `output/` is gitignored; regenerate it with the commands in "Regenerate outputs" below.
 
 ## Working agreement
 - Work in small steps; report after each. Do not chain several actions without checking in.
@@ -51,6 +57,22 @@ Goal: learn to reproduce the edits in the `*_edit.jpg` files from the matching o
 - Measured so far (all 19 pairs, circle windows only): Trans window radius ~51 px, Ref ~62 px; 8-30% of window
   pixels are whitened (denser needles -> less). Single-pixel color rules separate whitened vs kept pixels
   only ~85% accurately, so a spatial/contextual rule is needed.
+
+## Resume here (written at the end of session 1, 2026-12-18)
+- Read `docs/experiment-log.md` first: full findings, metric definitions, dead ends, open questions, next steps.
+  Throwaway experiment scripts are in `scripts/exploration/` (see its README).
+- State: working prototype (windows -> bands -> shadow-based whitening), tolerant F1 0.925 / strict 0.724 on the
+  19 scored pairs. Nothing is a finished deliverable yet; no tests exist; no train/test split.
+- First actions next session: ask the user what they saw in `output/compare/*.png`, and put the open questions in
+  the experiment log to them (Ref/Trans meaning, may we read `data/orig/...25.6B-Ref_0001_edit.tif`, rim).
+- Regenerate outputs (all read-only on `data/`, write to `output/`):
+  - `~/.venvs/tf22/bin/python -I scripts/eval_whiten_local.py --input data/crop-xp --output output`
+    (scores, `output/compare/*_compare.png`, `output/processed/*_pred.png`)
+  - `~/.venvs/tf22/bin/python -I scripts/check_windows.py --input data/crop-xp --output output/tables`
+  - `~/.venvs/tf22/bin/python -I scripts/eval_bands.py --input data/crop-xp --output output/tables`
+  - `~/.venvs/tf22/bin/python -I scripts/draw_windows.py --input data/crop-xp --output output/figures`
+- The user runs Claude Code in manual/default permission mode on purpose (wants to intervene). Do not switch to
+  chaining actions or working around failures; stop and say what is needed.
 
 ## Prototype pipeline (status)
 All code reads only the originals for prediction; `*_edit.jpg` is used only for scoring.
