@@ -1739,3 +1739,394 @@
   the tolerant precision and recall to CLAUDE.md?
 
 ✻ Sautéed for 24s · done 12:32 PM
+
+===== Session 1 (continued), appended 2026-12-18: new part of the wrap-up /export, starts here =====
+
+
+
+❯ /export                                                                       
+  ⎿  Conversation exported to /run/media/langley/CORSAIR/diger/lab/Jack/TF22-jl-
+     xp1/TF22-jl-xp1-2026-12-18-122242.txt
+
+❯ yes                                                                           
+
+● Update(CLAUDE.md)
+  ⎿  Added 5 lines, removed 2 lines
+      85    a pixel is whitened only if (a) its smoothed greenness is <=
+          the needle level just above/below the band at
+      86    the same position along it (local-neighborhood test, delta=0)
+          , and (b) it is a real shadow, i.e. not already
+      87    near-white (min(R,G,B) < 225).
+      88 -  Score (38 windows): precision 0.701, recall 0.747, F1 0.724 s
+         -trict, 0.925 with 1 px edge tolerance                          
+      89 -  (previous global-threshold method: 0.659 / 0.885; with the sh
+         -adow test off: 0.700 / 0.931). Leave-one-image-out             
+      88 +  Score (38 windows): strict precision 0.701, recall 0.747, F1 
+         +0.724; with 1 px edge tolerance                                
+      89 +  precision 0.930, recall 0.920, F1 0.925. (Tolerant precision 
+         += predicted pixels within 1 px of a truly whitened             
+      90 +  pixel; tolerant recall = truly whitened pixels with a predict
+         +ion within 1 px.)                                              
+      91 +  Previous global-threshold method: strict F1 0.659, tolerant P
+         + 0.867 / R 0.903 / F1 0.885;                                   
+      92 +  with the shadow test off: strict F1 0.700, tolerant F1 0.931.
+         + Leave-one-image-out                                           
+      93    picks the same setting in every fold. Larger delta (stricter
+          neighbor test) hurt. Settings were still chosen on
+      94    the same 19 pairs they are scored on, so slightly optimistic.
+      95  - Results to inspect by eye: `output/compare/<name>_compare.png
+          ` (original | prediction | real edit, 3x zoom;
+
+● CLAUDE.md now has the edge-tolerance precision (0.930), recall (0.920) and F1
+  (0.925) for the shadow-based method. It also has the previous method's
+  tolerant precision and recall (0.867 and 0.903), with a short definition of
+  what "tolerant" means here.
+
+  Do you want to go on to the window rim, band thickness, or a train/test split,
+  or look at the images first?
+
+✻ Cogitated for 6s · done 12:34 PM
+
+※ recap: We're teaching code to reproduce the hand edits that whiten needle shadows in the circular windows of your scans; the shadow-based method now scores about 0.925 F1 with edge tolerance. Next, look at the images in output/compare and tell me what you see.
+
+❯ I've created a git repo for this project and done an initial commit of        
+  everything you're created so far. What I want you to do is write all the      
+  information that you need to remember into files so that we can wrap-up this  
+  session and then pick it up again later. Once you've done that we add another 
+  git commit of these updates and I'll push them to my upstream repo once       
+  we're done with this session.                                                 
+
+● I'll start by checking the state of the repo so I know what's already
+  committed.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The repo has a single commit, including a conversation export I'll leave
+  untouched. Next I'll check data/ and my memory directory before writing
+  anything. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Found TF22-24-PIST1-25.6B-Ref_0001_edit.tif in data/orig, likely the edited
+  version of the image I thought had none; I'm leaving data/orig alone until you
+  say otherwise and logging it as an open question. Next I'm writing up the
+  experiment log, saving scripts into the repo, and updating CLAUDE.md. 
+  · summary
+
+● Write(docs/experiment-log.md)  ⎿  Wrote 96 lines to docs/experiment-log.md
+       1 # Experiment log (session of 2026-12-17/18)
+       2 
+       3 Purpose: remember what was tried, what the numbers were, what fa
+         iled, and what to do next, so a new
+       4 session can resume without the original conversation. Stable pro
+         ject rules live in `CLAUDE.md`; this file is
+       5 the detailed history. The throwaway scripts behind the numbers a
+         re in `scripts/exploration/`.
+       6 
+       7 ## Goal
+     … +89 lines (ctrl+o to expand)
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Write(scripts/exploration/README.md)
+  ⎿  Wrote 24 lines to scripts/exploration/README.md
+       1 # Exploration scripts (throwaway, kept for the record)
+       2 
+       3 These were written during the first session as quick experiments
+          and saved here so the numbers in
+       4 `docs/experiment-log.md` can be reproduced. They are NOT polishe
+         d: several hardcode `data/crop-xp`,
+       5 and `exp_05` needs the env var `S` set to an output directory (i
+         t writes `worst.png` there).
+       6 The maintained code is in `src/tf22/` and `scripts/*.py`; the ex
+         periments here are superseded by it.
+     … +18 lines (ctrl+o to expand)
+
+● Update(CLAUDE.md)
+  ⎿  Added 4 lines, removed 1 line
+       5  TF22 samples. Runs on Ubuntu 26.04, Python 3.14.
+       6 
+       7  ## Data
+       8 -- Location: `data/crop-xp/` (20 JPEGs, ~32 MB, treat as **read-
+         -only raw data**; never modify or overwrite)                    
+       8 +- Location: `data/crop-xp/` = 39 JPEGs: 20 originals + 19 `_edi
+         +t.jpg` (no edit for `25.6B-Ref`); treat as                     
+       9 +  **read-only raw data**; never modify or overwrite. Work ONLY 
+         +in `data/crop-xp`.                                             
+      10 +- `data/orig/` (40 files incl. one `.tif`) must be LEFT UNTOUCH
+         +ED (user instruction). It contains                             
+      11 +  `TF22-24-PIST1-25.6B-Ref_0001_edit.tif`, probably the missing
+         + edit; ask the user before reading anything there.             
+      12  - Format: RGB JPEG, 1716 x 2464 px (portrait)
+      13  - Naming: `TF22-<run>-<PISTn>-<value><letter>-<Ref|Trans>_0001.
+          jpg`
+      14    - e.g. `TF22-24-PIST1-29.5A-Ref_0001.jpg` -> run 24, PIST1, 2
+          9.5, replicate A
+
+● Update(CLAUDE.md)
+  ⎿  Added 3 lines
+      31  - Installed (Python 3.14): numpy, pillow, scipy, scikit-image,
+          opencv-python-headless, matplotlib, pandas
+      32    (see `requirements.txt`).
+      33  - Do not pip install into the system Python (PEP 668).
+      34 +- Rebuild the venv on a new machine: `sudo apt install -y pytho
+         +n3.14-venv` (needs the user: sudo cannot prompt                
+      35 +  inside Claude Code), then `python3 -m venv ~/.venvs/tf22 && ~
+         +/.venvs/tf22/bin/pip install -r requirements.txt`.             
+      36 +- `output/` is gitignored; regenerate it with the commands in "
+         +Regenerate outputs" below.                                     
+      37 
+      38  ## Working agreement
+      39  - Work in small steps; report after each. Do not chain several
+          actions without checking in.
+
+● Update(CLAUDE.md)
+  ⎿  Added 16 lines
+      58    pixels are whitened (denser needles -> less). Single-pixel co
+          lor rules separate whitened vs kept pixels
+      59    only ~85% accurately, so a spatial/contextual rule is needed.
+      60 
+      61 +## Resume here (written at the end of session 1, 2026-12-18)   
+      62 +- Read `docs/experiment-log.md` first: full findings, metric de
+         +finitions, dead ends, open questions, next steps.              
+      63 +  Throwaway experiment scripts are in `scripts/exploration/` (s
+         +ee its README).                                                
+      64 +- State: working prototype (windows -> bands -> shadow-based wh
+         +itening), tolerant F1 0.925 / strict 0.724 on the              
+      65 +  19 scored pairs. Nothing is a finished deliverable yet; no te
+         +sts exist; no train/test split.                                
+      66 +- First actions next session: ask the user what they saw in `ou
+         +tput/compare/*.png`, and put the open questions in             
+      67 +  the experiment log to them (Ref/Trans meaning, may we read `d
+         +ata/orig/...25.6B-Ref_0001_edit.tif`, rim).                    
+      68 +- Regenerate outputs (all read-only on `data/`, write to `outpu
+         +t/`):                                                          
+      69 +  - `~/.venvs/tf22/bin/python -I scripts/eval_whiten_local.py -
+         +-input data/crop-xp --output output`                           
+      70 +    (scores, `output/compare/*_compare.png`, `output/processed/
+         +*_pred.png`)                                                   
+      71 +  - `~/.venvs/tf22/bin/python -I scripts/check_windows.py --inp
+         +ut data/crop-xp --output output/tables`                        
+      72 +  - `~/.venvs/tf22/bin/python -I scripts/eval_bands.py --input 
+         +data/crop-xp --output output/tables`                           
+      73 +  - `~/.venvs/tf22/bin/python -I scripts/draw_windows.py --inpu
+         +t data/crop-xp --output output/figures`                        
+      74 +- The user runs Claude Code in manual/default permission mode o
+         +n purpose (wants to intervene). Do not switch to               
+      75 +  chaining actions or working around failures; stop and say wha
+         +t is needed.                                                   
+      76 +                                                               
+      77  ## Prototype pipeline (status)
+      78  All code reads only the originals for prediction; `*_edit.jpg`
+          is used only for scoring.
+      79  - `src/tf22/windows.py` `find_windows(rgb)`: finds the two circ
+          ular windows from the original alone
+
+  Wrote 3 memories (ctrl+o to expand)
+
+● Now I'll commit. I'm staging only the files I changed and leaving the
+  conversation exports alone.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The notes are written and committed as 8beb82f ("Add session notes,
+  exploration scripts and resume instructions"), on top of your initial commit.
+  The working tree is clean, so you can push when you're ready.
+
+  In the commit
+  - docs/experiment-log.md (new) is the detailed history. It has:
+    - the data facts
+    - the numbered findings with their numbers
+    - the metric definitions, so scores stay comparable
+    - the dead ends
+    - the open questions
+    - the suggested next steps
+  - scripts/exploration/ (new) holds the eight throwaway scripts behind those
+    numbers, with a README mapping each one to a log entry. They were only in
+    the scratchpad before and would have been lost.
+  - CLAUDE.md (updated):
+    - New "Resume here" section: what to do first next session, the commands to
+      regenerate output/, and a note that you work in manual permission mode.
+    - Data rules: the corrected data counts and the rule that data/orig is
+      off-limits.
+    - Venv steps: how to rebuild the venv, including the sudo step.
+
+  Outside the repo. I saved memory notes under ~/.claude/projects/.../memory/:
+  your preference for small steps and stopping instead of working around
+  failures, and a pointer to this project's docs. They aren't in git.
+
+  Things to know
+  - Missing edit file. data/orig contains TF22-24-PIST1-25.6B-Ref_0001_edit.tif,
+    which is probably the missing edit for the image I treated as the held-out
+    case. I didn't open it. The question of whether I may read it is in the log,
+    and I'll ask at the start of the next session.
+  - Gitignored outputs. output/ is gitignored, so the comparison images aren't
+    in the commit. They're regenerated by the first command in CLAUDE.md's
+    "Resume here" section.
+  - Conversation exports. TF22-jl-xp1-2026-12-18-122242.txt is in your initial
+    commit. I left it alone. If you'd rather not keep conversation exports in
+    the repo, that's yours to remove.
+  - Open questions. Besides the .tif, there are three for you: what Ref and
+    Trans mean, what the numbers in the file names mean, and whether the real
+    edit whitens the pale window rim.
+
+✻ Worked for 1m 49s · done 4:57 PM
+
+❯ I want you to add an instruction to CLAUDE.md so that a transcript is added   
+  to TF22-jl-xp1-2026-12-18-122242.txt for each session when we're ending. This 
+  will be used for collaborators coming up to speed with what has been done     
+  and what decisions have been made. There may be some overlap with other files 
+  that you create that support working across multiple sessions, that's fine.   
+  Keep other questions as open for the next session, some of them will require  
+  the input of another collaborator, so begin the next session by asking them   
+  again.                                                                        
+
+● I'll add two sections to CLAUDE.md: the end-of-session transcript routine, and
+  the open questions to ask at the start of every session. One limit shapes the
+  design. I can't produce a verbatim transcript myself, because only your
+  /export command writes one. The routine therefore uses your export and has me
+  append it.
+
+● Update(CLAUDE.md)
+  ⎿  Added 30 lines
+      39  - Work in small steps; report after each. Do not chain several
+          actions without checking in.
+      40  - If something needs sudo or fails, stop and tell the user inst
+          ead of trying workarounds.
+      41 
+      42 +## End-of-session transcript (do this whenever the user says we
+         + are wrapping up)                                              
+      43 +Purpose: a cumulative record of what was done and which decisio
+         +ns were made, for collaborators coming up to                   
+      44 +speed. It lives in `TF22-jl-xp1-2026-12-18-122242.txt` in the p
+         +roject root (tracked in git). It will overlap with             
+      45 +`docs/experiment-log.md` and `CLAUDE.md`; that is fine.        
+      46 +- Claude cannot produce a verbatim transcript itself; only the 
+         +user's `/export` command can. So at wrap-up:                   
+      47 +  1. Ask the user to run `/export` and tell Claude the path of 
+         +the file it wrote.                                             
+      48 +  2. Append that export to the cumulative file (never overwrite
+         + it), preceded by a header line such as                        
+      49 +     `===== Session N, appended YYYY-MM-DD =====`. If the new e
+         +xport starts with text that is already in the                  
+      50 +     cumulative file (the same session was exported earlier), a
+         +ppend only the new tail (compare first, e.g. with              
+      51 +     `cmp`/`diff`), not the whole thing again.                 
+      52 +  3. If the user cannot or does not want to export, append a co
+         +ndensed record instead (what was asked, what was               
+      53 +     decided, results with numbers, what is still open), clearl
+         +y labelled as a summary and not a transcript.                  
+      54 +  4. Remove the extra export file only if the user agrees; then
+         + offer a git commit (do not commit unasked).                   
+      55 +- Only the cumulative file is the shared transcript; additional
+         + timestamped exports in the root are scratch.                  
+      56 +- The first session (2026-12-17/18) was exported at 12:22 only 
+         +up to the "tolerance" discussion; the later part               
+      57 +  (notes, exploration scripts, this instruction) still has to b
+         +e appended using the rule above.                               
+      58 +                                                               
+      59 +## Open questions (ask ALL of these again at the START of every
+         + session until answered)                                       
+      60 +Some need a collaborator (someone who made the samples or did t
+         +he manual edits), so ask the user whether they                 
+      61 +can relay them. When one is answered, record the answer and dat
+         +e here and in `docs/experiment-log.md`, then                   
+      62 +remove it from this list. All are OPEN as of 2026-12-18.       
+      63 +1. What do "Ref" and "Trans" mean in the file names (reflected 
+         +vs transmitted light?) and what does the number                
+      64 +   (29.5, 29.0, 28.9, 25.6) mean? What is the end goal (leaf/ne
+         +edle area measurement?). [user / collaborator]                 
+      65 +2. May Claude read, read-only, `data/orig/TF22-24-PIST1-25.6B-R
+         +ef_0001_edit.tif` to score the held-out image?                 
+      66 +   How do `data/orig` and `data/crop-xp` relate (is crop-xp a c
+         +rop of orig)? [user]                                           
+      67 +3. Does the real manual edit also whiten the pale rim around ea
+         +ch circular window? Which rules did the                        
+      68 +   editor follow for what counts as a shadow? [collaborator who
+         + made the edits]                                               
+      69 +4. What should the final deliverable be (edited JPEGs written w
+         +here, which format, naming)? [user]                            
+      70 +5. What did the user see in `output/compare/*_compare.png` (wha
+         +t looks wrong or right)? [user]                                
+      71 +                                                               
+      72  ## Edit task (goal of the project)
+      73  Goal: learn to reproduce the edits in the `*_edit.jpg` files fr
+          om the matching originals.
+      74  - Data: 19 original/edit pairs (`<name>_0001.jpg` -> `<name>_00
+          01_edit.jpg`); `TF22-24-PIST1-25.6B-Ref` has
+
+● Update(CLAUDE.md)
+  ⎿  Added 1 line, removed 2 lines
+       93    Throwaway experiment scripts are in `scripts/exploration/` (
+           see its README).
+       94  - State: working prototype (windows -> bands -> shadow-based w
+           hitening), tolerant F1 0.925 / strict 0.724 on the
+       95    19 scored pairs. Nothing is a finished deliverable yet; no t
+           ests exist; no train/test split.
+       96 -- First actions next session: ask the user what they saw in `o
+          -utput/compare/*.png`, and put the open questions in           
+       97 -  the experiment log to them (Ref/Trans meaning, may we read `
+          -data/orig/...25.6B-Ref_0001_edit.tif`, rim).                  
+       96 +- First action next session: ask the user the "Open questions"
+          + listed above (all of them, again), before any work.          
+       97  - Regenerate outputs (all read-only on `data/`, write to `outp
+           ut/`):
+       98    - `~/.venvs/tf22/bin/python -I scripts/eval_whiten_local.py
+           --input data/crop-xp --output output`
+       99      (scores, `output/compare/*_compare.png`, `output/processed
+           /*_pred.png`)
+
+● I added two sections to CLAUDE.md and shortened the "Resume here" bullet to
+  point at the new list. Nothing is committed yet, since you didn't ask for a
+  commit this time.
+
+  End-of-session transcript routine
+  - Claude can't write a verbatim transcript. Only your /export command does
+    that, so the routine uses it.
+  - When you say we're wrapping up, I ask you to run /export and give me the
+    path. I then append that export to TF22-jl-xp1-2026-12-18-122242.txt under a
+    header line, ===== Session N, appended YYYY-MM-DD =====. I never overwrite
+    the file.
+  - If the new export begins with text already in the cumulative file, I append
+    only the new part. That avoids duplicating a session you exported partway
+    through.
+  - If you can't export, I append a condensed record instead, clearly labelled
+    as a summary and not a transcript.
+  - I won't commit unless you ask.
+
+  Open questions
+  - A new "Open questions" section lists five questions, all marked open as of
+    2026-12-18. Each is tagged with who can answer it, user or collaborator.
+  - They cover:
+    - what Ref and Trans mean, what the numbers mean, and the end goal
+    - whether I may read the data/orig .tif, and how data/orig relates to
+      data/crop-xp
+    - whether the real edit whitens the pale window rim
+    - what the final deliverable should be
+    - what you saw in the comparison images
+  - The routine says to ask all of them at the start of every session, ask
+    whether you can relay the ones that need a collaborator, and record the
+    answer with its date before removing a question from the list.
+
+  Still to do for this session. The existing transcript file only runs up to the
+  12:22 export. The later part is missing: the notes, the exploration scripts,
+  the commit and this instruction. To add it, run /export now and tell me the
+  path. I'll append only what is new, using the rule above. After that you can
+  have me commit the CLAUDE.md and transcript updates, or leave them for you.
+
+✻ Cogitated for 33s · done 5:03 PM
+
+❯ Okay, let's wrapp up and do a commit after everything has been updated. I'll  
+  do the push to git origin myself after we're done.                            
+
+● The last piece is the transcript, and I need you to run /export for it. Please
+  run /export now and tell me the path of the file it writes. I'll compare it
+  with TF22-jl-xp1-2026-12-18-122242.txt, append only the part that's new under
+  a session header, and then make the commit with CLAUDE.md and the transcript.
+  You'll push it yourself.
+
+✻ Baked for 3s · done 5:06 PM
+
+❯ /export TF22-jl-xp1-2026-12-18-122242.txt                                     
+  ⎿  Couldn't export conversation: the file already exists · run /export to
+     overwrite it

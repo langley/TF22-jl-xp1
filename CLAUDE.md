@@ -39,6 +39,36 @@ output/           generated results (gitignored): processed/, figures/, tables/
 - Work in small steps; report after each. Do not chain several actions without checking in.
 - If something needs sudo or fails, stop and tell the user instead of trying workarounds.
 
+## End-of-session transcript (do this whenever the user says we are wrapping up)
+Purpose: a cumulative record of what was done and which decisions were made, for collaborators coming up to
+speed. It lives in `TF22-jl-xp1-2026-12-18-122242.txt` in the project root (tracked in git). It will overlap with
+`docs/experiment-log.md` and `CLAUDE.md`; that is fine.
+- Claude cannot produce a verbatim transcript itself; only the user's `/export` command can. So at wrap-up:
+  1. Ask the user to run `/export` and tell Claude the path of the file it wrote.
+  2. Append that export to the cumulative file (never overwrite it), preceded by a header line such as
+     `===== Session N, appended YYYY-MM-DD =====`. If the new export starts with text that is already in the
+     cumulative file (the same session was exported earlier), append only the new tail (compare first, e.g. with
+     `cmp`/`diff`), not the whole thing again.
+  3. If the user cannot or does not want to export, append a condensed record instead (what was asked, what was
+     decided, results with numbers, what is still open), clearly labelled as a summary and not a transcript.
+  4. Remove the extra export file only if the user agrees; then offer a git commit (do not commit unasked).
+- Only the cumulative file is the shared transcript; additional timestamped exports in the root are scratch.
+- Session 1 (2026-12-17/18) is appended in full up to its wrap-up `/export` (the original 12:22 export plus the
+  tail added at wrap-up). Only the last few turns after that final export (the commit itself) are not in it.
+
+## Open questions (ask ALL of these again at the START of every session until answered)
+Some need a collaborator (someone who made the samples or did the manual edits), so ask the user whether they
+can relay them. When one is answered, record the answer and date here and in `docs/experiment-log.md`, then
+remove it from this list. All are OPEN as of 2026-12-18.
+1. What do "Ref" and "Trans" mean in the file names (reflected vs transmitted light?) and what does the number
+   (29.5, 29.0, 28.9, 25.6) mean? What is the end goal (leaf/needle area measurement?). [user / collaborator]
+2. May Claude read, read-only, `data/orig/TF22-24-PIST1-25.6B-Ref_0001_edit.tif` to score the held-out image?
+   How do `data/orig` and `data/crop-xp` relate (is crop-xp a crop of orig)? [user]
+3. Does the real manual edit also whiten the pale rim around each circular window? Which rules did the
+   editor follow for what counts as a shadow? [collaborator who made the edits]
+4. What should the final deliverable be (edited JPEGs written where, which format, naming)? [user]
+5. What did the user see in `output/compare/*_compare.png` (what looks wrong or right)? [user]
+
 ## Edit task (goal of the project)
 Goal: learn to reproduce the edits in the `*_edit.jpg` files from the matching originals.
 - Data: 19 original/edit pairs (`<name>_0001.jpg` -> `<name>_0001_edit.jpg`); `TF22-24-PIST1-25.6B-Ref` has
@@ -63,8 +93,7 @@ Goal: learn to reproduce the edits in the `*_edit.jpg` files from the matching o
   Throwaway experiment scripts are in `scripts/exploration/` (see its README).
 - State: working prototype (windows -> bands -> shadow-based whitening), tolerant F1 0.925 / strict 0.724 on the
   19 scored pairs. Nothing is a finished deliverable yet; no tests exist; no train/test split.
-- First actions next session: ask the user what they saw in `output/compare/*.png`, and put the open questions in
-  the experiment log to them (Ref/Trans meaning, may we read `data/orig/...25.6B-Ref_0001_edit.tif`, rim).
+- First action next session: ask the user the "Open questions" listed above (all of them, again), before any work.
 - Regenerate outputs (all read-only on `data/`, write to `output/`):
   - `~/.venvs/tf22/bin/python -I scripts/eval_whiten_local.py --input data/crop-xp --output output`
     (scores, `output/compare/*_compare.png`, `output/processed/*_pred.png`)
